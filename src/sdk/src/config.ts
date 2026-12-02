@@ -26,6 +26,8 @@ export const BuildOptions = z.object({
 	 * with its `index.html`. It has to load `main.js` as a module. Sumeria's own page is used when omitted.
 	 */
 	page: z.string().optional(),
+	/** Babylon engine options, such as `useLargeWorldRendering`, used by whichever backend draws the scene. */
+	engine: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const GamePackage = z

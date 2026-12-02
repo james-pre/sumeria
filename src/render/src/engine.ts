@@ -1,5 +1,5 @@
 import { Engine, Scene, ShaderStore, type EngineOptions } from '@babylonjs/core';
-import { shaders } from './renders.js';
+import { engineOptions, shaders } from './renders.js';
 
 export type { EngineOptions };
 
@@ -13,7 +13,7 @@ export function initScene(canvas: OffscreenCanvas | HTMLCanvasElement, options: 
 	}
 
 	// A worker has no audio context.
-	engine = new Engine(canvas, true, { audioEngine: false, ...options });
+	engine = new Engine(canvas, true, { audioEngine: false, ...engineOptions, ...options });
 	scene = new Scene(engine);
 
 	engine.runRenderLoop(() => {

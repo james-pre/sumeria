@@ -57,6 +57,7 @@ interface Generated {
 	client?: string | false;
 	controls?: string | false;
 	render: 'worker' | 'main';
+	engine: Record<string, unknown>;
 }
 
 export function generate(gen: Generated): void {
@@ -79,7 +80,7 @@ export function generate(gen: Generated): void {
 
 		'renders.ts': [
 			header,
-			"import { assetFiles, renderers, shaders, worldRenderers, zoneRenderers } from '@sumeria/render';",
+			"import { assetFiles, engineOptions, renderers, shaders, worldRenderers, zoneRenderers } from '@sumeria/render';",
 			`import sources from '${gen.shaderData}' with { type: 'json' };`,
 			...gen.renders.map(r => `import { ${r.name} } from '${specifier(gen.dir, r.path)}';`),
 			...gen.zones.map(z => `import { ${z.name} } from '${specifier(gen.dir, z.path)}';`),
@@ -91,6 +92,7 @@ export function generate(gen: Generated): void {
 			'',
 			`for (const file of ${JSON.stringify(gen.assets)}) assetFiles.add(file);`,
 			'for (const [name, source] of Object.entries(sources)) shaders.set(name, source);',
+			`Object.assign(engineOptions, ${JSON.stringify(gen.engine)});`,
 			'',
 		],
 

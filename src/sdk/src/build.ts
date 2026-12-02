@@ -156,6 +156,7 @@ export async function assemble({ project, dev, skipCompile }: AssembleOptions): 
 			client,
 			controls,
 			render: game.render,
+			engine: game.engine,
 		})
 	);
 

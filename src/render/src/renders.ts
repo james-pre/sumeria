@@ -1,4 +1,4 @@
-import type { Scene, TransformNode } from '@babylonjs/core';
+import type { EngineOptions, Scene, TransformNode } from '@babylonjs/core';
 import type { EntitySaveData, ZoneData } from '@sumeria/core';
 
 /**
@@ -32,3 +32,6 @@ export interface ShaderSource {
 }
 
 export const shaders = new Map<string, ShaderSource>();
+
+/** The game's options for the Babylon engine, applied when the scene is created. */
+export const engineOptions: EngineOptions = {};
