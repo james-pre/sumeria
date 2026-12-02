@@ -1,6 +1,7 @@
 import type { TransformNode } from '@babylonjs/core';
 import type { EntitySaveData } from '@sumeria/core';
 import type { UUID } from 'utilium';
+import { updaters } from './renders.js';
 
 export class EntityRender<Data extends EntitySaveData = EntitySaveData> {
 	constructor(
@@ -18,6 +19,8 @@ export class EntityRender<Data extends EntitySaveData = EntitySaveData> {
 
 		const [rx, ry, rz] = data.rotation;
 		this.node.rotation.set(rx, ry, rz);
+
+		updaters.get(data.$)?.(this.node, data);
 	}
 
 	dispose() {

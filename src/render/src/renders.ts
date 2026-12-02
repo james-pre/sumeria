@@ -11,6 +11,13 @@ export type EntityRenderer<Data extends EntitySaveData = EntitySaveData> = (scen
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const renderers = new Map<string, EntityRenderer<any>>();
 
+/** Brings an entity's node up to date with its data, for entities whose look depends on more than where they are. */
+export type EntityUpdater<Data extends EntitySaveData = EntitySaveData> = (node: TransformNode, data: Data) => void;
+
+/** Each runs whenever an entity of its type changes, after its position and rotation are applied. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const updaters = new Map<string, EntityUpdater<any>>();
+
 /** Scene-wide setup, for anything that belongs to the world rather than one entity. */
 export type WorldRenderer = (scene: Scene) => void;
 
