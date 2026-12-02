@@ -46,7 +46,16 @@ export function input(action: string, active: boolean): void {
 	socket?.emit('input', action, active);
 }
 
-/** Sends a one-off request to the game, which is how UI acts on the world. */
-export function command(name: string): void {
-	socket?.emit('command', name);
+/**
+ * Sends a one-off request to the game, which is how UI acts on the world.
+ * Resolves with what the game's command hook returned, and rejects if it threw.
+ */
+export async function command(name: string, ...args: unknown[]): Promise<unknown> {
+	if (!socket) throw new Error(`Can not send the "${name}" command without a connection`);
+
+	const reply = await socket.emitWithAck('command', name, args);
+
+	if ('error' in reply) throw new Error(reply.error);
+
+	return reply.result;
 }

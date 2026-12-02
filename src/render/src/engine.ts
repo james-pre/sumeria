@@ -1,9 +1,11 @@
-import { Engine, Scene, ShaderStore } from '@babylonjs/core';
+import { Engine, Scene, ShaderStore, type EngineOptions } from '@babylonjs/core';
 import { shaders } from './renders.js';
+
+export type { EngineOptions };
 
 export let engine: Engine, scene: Scene;
 
-export function initScene(canvas: OffscreenCanvas) {
+export function initScene(canvas: OffscreenCanvas | HTMLCanvasElement, options: EngineOptions = {}) {
 	// The suffixes are how Babylon looks a shader up from a `ShaderMaterial` name.
 	for (const [name, { vertex, fragment }] of shaders) {
 		ShaderStore.ShadersStore[name + 'VertexShader'] = vertex;
@@ -11,7 +13,7 @@ export function initScene(canvas: OffscreenCanvas) {
 	}
 
 	// A worker has no audio context.
-	engine = new Engine(canvas, true, { audioEngine: false });
+	engine = new Engine(canvas, true, { audioEngine: false, ...options });
 	scene = new Scene(engine);
 
 	engine.runRenderLoop(() => {

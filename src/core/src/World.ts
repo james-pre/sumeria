@@ -26,6 +26,8 @@ export interface WorldData {
 export class World
 	extends EventEmitter<{
 		tick: [diff: WorldDiff];
+		/** The world was replaced with loaded data. */
+		load: [];
 	}>
 	implements GameObject<WorldData>
 {
@@ -33,7 +35,8 @@ export class World
 	name?: string;
 	lastSave = Temporal.Now.instant();
 
-	protected tickRate = 20;
+	/** Ticks per second. */
+	tickRate = 20;
 
 	get #tickInterval(): number {
 		if (!Number.isSafeInteger(this.tickRate) || this.tickRate <= 0) this.tickRate = 20;
@@ -57,16 +60,17 @@ export class World
 	}
 
 	tick(): WorldDiff {
-		const lastTicked = new Set(this.#lastTickedEntities);
-		this.#lastTickedEntities.clear();
+		const lastTicked = this.#lastTickedEntities;
 
 		for (const entity of this.entities.values()) {
 			entity.tick();
-			this.#lastTickedEntities.add(entity.id);
 		}
 
 		// Before the diff is built, so state the game changes this tick goes out with it.
 		game.tick?.(this);
+
+		// Taken after ticking, so an entity created and disposed within one tick is never sent at all.
+		this.#lastTickedEntities = new Set(this.entities.keys());
 
 		const tickDiff: WorldDiff = {
 			state: this.state,
@@ -107,6 +111,11 @@ export class World
 			entity.load(entityData);
 			entity.init();
 		}
+
+		// Clients get the loaded world whole, so the next diff must not add or remove any of it again.
+		this.#lastTickedEntities = new Set(this.entities.keys());
+
+		this.emit('load');
 	}
 
 	toJSON(): WorldData {

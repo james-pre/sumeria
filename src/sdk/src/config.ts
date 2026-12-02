@@ -16,6 +16,16 @@ export const BuildOptions = z.object({
 	out: z.string().default('build'),
 	/** Targets `pack` builds when none are named on the command line. */
 	targets: z.array(z.string()).default([]),
+	/**
+	 * Where the scene is drawn. A worker keeps rendering off the interface's thread,
+	 * and the page lets the interface use the scene directly.
+	 */
+	render: z.literal(['worker', 'main']).default('worker'),
+	/**
+	 * The client page, relative to the package: an HTML file, or a directory copied whole
+	 * with its `index.html`. It has to load `main.js` as a module. Sumeria's own page is used when omitted.
+	 */
+	page: z.string().optional(),
 });
 
 export const GamePackage = z

@@ -1,7 +1,7 @@
 import glslx from 'glslx';
 import * as io from 'ioium/node';
 import * as fs from 'node:fs';
-import { basename } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 import type { Found } from './generate.js';
 
 export interface Shader {
@@ -23,11 +23,21 @@ export function compileShaders(found: Found[]): Shader[] {
 	return compiled;
 }
 
+/** Resolves `#include` paths against the including file, so shaders can share a library next to them. */
+function includeFrom(root: string): glslx.FileAccess {
+	return (path, relativeTo) => {
+		const full = resolve(dirname(resolve(root, relativeTo)), path);
+		if (!fs.existsSync(full)) return null;
+		return { name: relative(root, full), contents: fs.readFileSync(full, 'utf8') };
+	};
+}
+
 export function compileShader({ name, path }: Found): Shader {
 	const { log, output } = glslx.compile(
 		{ name: basename(path), contents: fs.readFileSync(path, 'utf8') },
 		// Uniform and attribute names are what the renderers bind against, so nothing is renamed.
-		{ format: 'json', renaming: 'none' }
+		// Babylon rewrites declarations for WebGL2 line by line, so each one needs a line of its own.
+		{ format: 'json', renaming: 'none', prettyPrint: true, fileAccess: includeFrom(dirname(path)) }
 	);
 
 	if (log) io.warn(log.trimEnd());

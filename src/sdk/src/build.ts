@@ -53,6 +53,25 @@ export async function bundle(entry: string, outDir: string, filename: string, ro
 	for (const warning of warnings) io.warn(filename + ':', warning);
 }
 
+/** Copies the client page into the output, which is either one HTML file or a whole directory. */
+function copyPage(page: string | undefined, out: string): void {
+	if (!page) {
+		fs.copyFileSync(fileURLToPath(import.meta.resolve('@sumeria/client/index.html')), join(out, 'index.html'));
+		return;
+	}
+
+	if (!fs.existsSync(page)) throw new Error(`No client page at ${page}`);
+
+	if (!fs.statSync(page).isDirectory()) {
+		fs.copyFileSync(page, join(out, 'index.html'));
+		return;
+	}
+
+	if (!fs.existsSync(join(page, 'index.html'))) throw new Error(`No index.html in the client page at ${page}`);
+
+	fs.cpSync(page, out, { recursive: true });
+}
+
 export interface AssembleOptions {
 	project: string;
 	dev?: boolean;
@@ -95,6 +114,7 @@ export async function assemble({ project, dev, skipCompile }: AssembleOptions): 
 
 	const world = optional('world.ts');
 	const logic = optional('game.ts');
+	const client = optional('client.ts');
 
 	io.debug(
 		'Found',
@@ -133,7 +153,9 @@ export async function assemble({ project, dev, skipCompile }: AssembleOptions): 
 			zones,
 			world,
 			game: logic,
+			client,
 			controls,
+			render: game.render,
 		})
 	);
 
@@ -151,14 +173,13 @@ export async function assemble({ project, dev, skipCompile }: AssembleOptions): 
 		'Bundling client thread',
 		bundle(join(compiled, generatedDir, 'client.js'), out, 'main.js', root, dev)
 	);
-	await io.track(
-		'Bundling render thread',
-		bundle(join(compiled, generatedDir, 'render.js'), out, 'render.js', root, dev)
-	);
+	if (game.render == 'worker')
+		await io.track(
+			'Bundling render thread',
+			bundle(join(compiled, generatedDir, 'render.js'), out, 'render.js', root, dev)
+		);
 
-	io.track('Copying the page', () =>
-		fs.copyFileSync(fileURLToPath(import.meta.resolve('@sumeria/client/index.html')), join(out, 'index.html'))
-	);
+	io.track('Copying the page', () => copyPage(game.page && resolve(root, game.page), out));
 
 	// Next to the render bundle, which is what its `import.meta.url` resolves them against.
 	if (models.length)

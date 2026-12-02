@@ -53,7 +53,10 @@ interface Generated {
 	world?: string | false;
 	/** Specifier for the server-side game logic, or false when the game has none. */
 	game?: string | false;
+	/** Specifier for the game's client module, or false when the game has none. */
+	client?: string | false;
 	controls?: string | false;
+	render: 'worker' | 'main';
 }
 
 export function generate(gen: Generated): void {
@@ -91,13 +94,23 @@ export function generate(gen: Generated): void {
 			'',
 		],
 
+		// The game's client module and the client itself are imported dynamically so they run
+		// after the render backend is chosen, and the game's module first so it hears the welcome.
 		'client.ts': [
 			header,
-			"import { input } from '@sumeria/client';",
-			"import '@sumeria/client/main';",
-			`import controls from '${gen.controls}' with { type: 'json' };`,
+			gen.render == 'main'
+				? "import { input, render } from '@sumeria/client';"
+				: "import { input } from '@sumeria/client';",
+			...(gen.render == 'main'
+				? ["import { mainThread } from '@sumeria/client/render_main';", "import './renders.js';"]
+				: []),
+			...(gen.controls ? [`import controls from '${gen.controls}' with { type: 'json' };`] : []),
 			'',
-			'input.bind(controls);',
+			...(gen.controls ? ['input.bind(controls);'] : []),
+			...(gen.render == 'main' ? ['render.use(mainThread());'] : []),
+			'',
+			...(gen.client ? [`await import('${gen.client}');`] : []),
+			"await import('@sumeria/client/main');",
 			'',
 		],
 
